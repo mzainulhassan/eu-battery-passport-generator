@@ -69,7 +69,7 @@ export function App() {
   return (
     <div className="page">
       <header className="top">
-        <h1>PassportCell</h1>
+        <h1>EU Battery Passport Generator</h1>
         <p className="lede">
           For small battery suppliers: check your battery data against the EU battery passport public data points, fix it,
           then generate a passport page, JSON file and QR code for each battery. Runs in your browser, nothing is uploaded.
