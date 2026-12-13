@@ -1,4 +1,4 @@
-const KEY = "battery-passport-starter:v1";
+const KEY = "passportcell:v1";
 
 interface Saved {
   baseUrl?: string;
