@@ -73,7 +73,7 @@ describe("zip", () => {
     }
     const registry = strFromU8(files["registry.csv"]);
     expect(registry).toContain("https://passports.acme-energy.com/p/ACME-EV-2027-000101/");
-    expect(JSON.parse(strFromU8(files["p/ACME-EV-2027-000101/passport.json"])).format).toBe("passportcell/v0");
+    expect(JSON.parse(strFromU8(files["p/ACME-EV-2027-000101/passport.json"])).format).toBe("eu-battery-passport-generator/v0");
     expect(strFromU8(files["p/ACME-EV-2027-000101/qr.svg"]).startsWith("<svg")).toBe(true);
   });
 });
