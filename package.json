@@ -1,0 +1,33 @@
+{
+  "name": "battery-passport-starter",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Browser-only starter for small battery suppliers: check battery data against the EU battery passport public data points, then generate passport pages, JSON and QR codes. Nothing is uploaded.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "papaparse": "^5.7.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "read-excel-file": "^9.3.26"
+  },
+  "devDependencies": {
+    "@types/papaparse": "^5.5.2",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

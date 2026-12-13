@@ -1,0 +1,124 @@
+import { useMemo, useState } from "react";
+import { applyMapping } from "./parsers/autoMap";
+import { autoMap } from "./parsers/autoMap";
+import type { ParsedTable } from "./parsers/parseFile";
+import { CONFIG } from "./config";
+import { FIELDS } from "./rules/fields";
+import { loadSaved, save } from "./state/storage";
+import { useBatteries } from "./state/useBatteries";
+import { validateAll } from "./validate/validate";
+import { BatteryList } from "./ui/BatteryList";
+import { Disclaimer } from "./ui/Disclaimer";
+import { MappingStep } from "./ui/MappingStep";
+import { PassportsTab } from "./ui/PassportsTab";
+import { QuickFixes } from "./ui/QuickFixes";
+import { RulesTab } from "./ui/RulesTab";
+import { Upload } from "./ui/Upload";
+import { allFixes } from "./validate/suggest";
+
+type Stage = "upload" | "map" | "work";
+type Tab = "batteries" | "fixes" | "passports" | "rules";
+
+export function App() {
+  const [stage, setStage] = useState<Stage>("upload");
+  const [fileName, setFileName] = useState("");
+  const [table, setTable] = useState<ParsedTable | null>(null);
+  const [tab, setTab] = useState<Tab>("batteries");
+  const [baseUrl, setBaseUrlState] = useState(loadSaved().baseUrl ?? "https://passports.example.com");
+  const store = useBatteries();
+  const results = useMemo(() => validateAll(store.batteries), [store.batteries]);
+  const fixCount = useMemo(() => allFixes(store.batteries).length, [store.batteries]);
+
+  const setBaseUrl = (v: string) => {
+    setBaseUrlState(v);
+    save({ baseUrl: v });
+  };
+
+  const run = (name: string, t: ParsedTable, mapping: Record<string, string>) => {
+    setFileName(name);
+    store.load(applyMapping(t.rows, mapping));
+    setTab("batteries");
+    setStage("work");
+  };
+
+  const onLoaded = (name: string, t: ParsedTable, autoRun?: boolean) => {
+    setFileName(name);
+    setTable(t);
+    if (autoRun) run(name, t, autoMap(t.headers));
+    else setStage("map");
+  };
+
+  const startBlank = () => {
+    setFileName("my-batteries.csv");
+    store.load([]);
+    store.add();
+    setTab("batteries");
+    setStage("work");
+  };
+
+  const reset = () => {
+    store.load([]);
+    setTable(null);
+    setStage("upload");
+  };
+
+  const errored = results.filter((r) => r.errors > 0).length;
+  const warnOnly = results.filter((r) => r.errors === 0 && r.warnings > 0).length;
+  const clean = results.length - errored - warnOnly;
+
+  return (
+    <div className="page">
+      <header className="top">
+        <h1>Battery passport starter</h1>
+        <p className="lede">
+          For small battery suppliers: check your battery data against the EU battery passport public data points, fix it,
+          then generate a passport page, JSON file and QR code for each battery. Runs in your browser, nothing is uploaded.
+        </p>
+        <Disclaimer />
+      </header>
+
+      {stage === "upload" && <Upload onLoaded={onLoaded} onBlank={startBlank} />}
+      {stage === "map" && table && (
+        <MappingStep fileName={fileName} table={table} onConfirm={(m) => run(fileName, table, m)} onBack={() => setStage("upload")} />
+      )}
+
+      {stage === "work" && (
+        <section className="card">
+          <div className="row toolbar">
+            <strong>{fileName}</strong>
+            <span className="spacer" />
+            <button className="secondary" disabled={!store.canUndo} onClick={store.undo}>Undo</button>
+            <button className="secondary" onClick={reset}>Start over</button>
+          </div>
+          <div className="stats">
+            <div className="stat"><b>{results.length}</b><span>batteries</span></div>
+            <div className="stat bad"><b>{errored}</b><span>with errors</span></div>
+            <div className="stat warn"><b>{warnOnly}</b><span>warnings only</span></div>
+            <div className="stat good"><b>{clean}</b><span>no issues</span></div>
+          </div>
+          <div className="tabs" role="tablist">
+            {([["batteries", "Batteries"], ["fixes", `Quick fixes${fixCount ? ` (${fixCount})` : ""}`], ["passports", "Passports and export"], ["rules", "Rules"]] as [Tab, string][]).map(([k, label]) => (
+              <button key={k} role="tab" aria-selected={tab === k} className={`tab ${tab === k ? "active" : ""}`} onClick={() => setTab(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="tab-body">
+            {tab === "batteries" && (
+              <BatteryList batteries={store.batteries} results={results} onSetField={store.setField} onRemove={store.remove} onDuplicate={store.duplicate} onAdd={store.add} />
+            )}
+            {tab === "fixes" && <QuickFixes batteries={store.batteries} onApply={store.applyAll} onFill={store.fillColumn} />}
+            {tab === "passports" && <PassportsTab batteries={store.batteries} results={results} baseUrl={baseUrl} onBaseUrl={setBaseUrl} fileName={fileName} />}
+            {tab === "rules" && <RulesTab />}
+          </div>
+        </section>
+      )}
+
+      <footer className="foot">
+        {FIELDS.length} fields from the Commission data-points guidance.{" "}
+        {CONFIG.repoUrl && <a href={CONFIG.repoUrl}>Source code</a>}{" "}
+        {CONFIG.contact.href && <a href={CONFIG.contact.href}>{CONFIG.contact.label}</a>}
+      </footer>
+    </div>
+  );
+}
