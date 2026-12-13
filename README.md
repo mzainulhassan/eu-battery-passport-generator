@@ -1,4 +1,4 @@
-# Battery passport starter
+# PassportCell
 
 A free, browser-only starter for small battery suppliers who need to get ready for the **EU battery passport**.
 Load your battery data (CSV or Excel), see what is missing against the public passport data points, fix it in the app,

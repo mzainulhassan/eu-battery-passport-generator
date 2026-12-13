@@ -1,5 +1,5 @@
 {
-  "name": "battery-passport-starter",
+  "name": "passportcell",
   "private": true,
   "version": "0.1.0",
   "description": "Browser-only starter for small battery suppliers: check battery data against the EU battery passport public data points, then generate passport pages, JSON and QR codes. Nothing is uploaded.",
