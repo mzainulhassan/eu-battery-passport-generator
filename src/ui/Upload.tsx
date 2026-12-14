@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon } from "./icons";
 import { parseCsvText, parseFile, type ParsedTable } from "../parsers/parseFile";
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
 export function Upload({ onLoaded, onBlank }: Props) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [over, setOver] = useState(false);
   const base = import.meta.env.BASE_URL;
 
   const handleFile = async (file: File | undefined) => {
@@ -39,58 +41,75 @@ export function Upload({ onLoaded, onBlank }: Props) {
 
   return (
     <>
-      <section className="card hero">
-        <h2>See it in 10 seconds</h2>
+      <div className="page-head">
+        <h2>Get your batteries passport-ready</h2>
         <p>
-          Load 12 fake batteries with typical data mistakes. See what gets flagged, fix them in the app, then generate
-          passport pages with QR codes you can download.
+          Load your battery data, see what is missing against the EU public data points, fix it here, then download a
+          passport page, JSON file and QR code for every battery.
         </p>
-        <div className="row">
-          <button onClick={() => void loadSample("broken.csv", true)}>Run the live demo</button>
-          <button className="secondary" onClick={onBlank}>
-            Start with an empty form
-          </button>
-        </div>
-      </section>
+      </div>
 
-      <section className="card">
-        <h2>1. Choose your battery data</h2>
-        <p>
-          One row per battery, first row = column names. CSV or Excel (.xlsx). The file is read in your browser and
-          never uploaded.
-        </p>
-        <label
-          className="drop"
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            void handleFile(e.dataTransfer.files[0]);
-          }}
-        >
-          <input type="file" accept=".csv,.xlsx,.txt" onChange={(e) => void handleFile(e.target.files?.[0])} />
-          <span>{busy ? "Reading file..." : "Drop a file here or click to browse"}</span>
-        </label>
-        {error && (
-          <p className="error-text" role="alert">
-            {error}
-          </p>
-        )}
-        <p className="muted">No file handy? Use the fake sample data, or get the blank template:</p>
-        <div className="row">
-          <button className="secondary" onClick={() => void loadSample("clean.csv")}>
-            Sample: tidy batteries
-          </button>
-          <button className="secondary" onClick={() => void loadSample("broken.csv")}>
-            Sample: batteries with problems
-          </button>
-          <a className="linkbtn" href={`${base}samples/template.csv`} download>
-            Download blank template (.csv)
-          </a>
-          <a className="linkbtn" href={`${base}samples/broken.xlsx`} download>
-            Download sample .xlsx
-          </a>
-        </div>
-      </section>
+      <div className="start-grid">
+        <section className="card" aria-labelledby="choose">
+          <h2 id="choose">Your battery data</h2>
+          <p>One row per battery. First row = column names.</p>
+          <label
+            className={over ? "drop over" : "drop"}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setOver(true);
+            }}
+            onDragLeave={() => setOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setOver(false);
+              void handleFile(e.dataTransfer.files[0]);
+            }}
+          >
+            <input type="file" accept=".csv,.xlsx,.txt" onChange={(e) => void handleFile(e.target.files?.[0])} />
+            <Icon name="upload" size={28} />
+            <strong>{busy ? "Reading file..." : "Drop a file here, or browse"}</strong>
+            <span>CSV or Excel (.xlsx). Read in your browser, never uploaded.</span>
+          </label>
+          {error && (
+            <p className="error-text" role="alert" style={{ marginTop: 12 }}>
+              {error}
+            </p>
+          )}
+          <div className="links">
+            <a href={`${base}samples/template.csv`} download>
+              Blank template (.csv)
+            </a>
+            <button className="linkbtn" onClick={onBlank}>
+              Start with an empty form
+            </button>
+          </div>
+        </section>
+
+        <section className="card" aria-labelledby="try">
+          <h2 id="try">No file handy?</h2>
+          <p>Try it with made-up batteries.</p>
+          <div className="samples">
+            <button className="sample primary" onClick={() => void loadSample("broken.csv", true)}>
+              <strong>Open the demo</strong>
+              <span>12 batteries with typical mistakes, results shown straight away</span>
+            </button>
+            <button className="sample" onClick={() => void loadSample("clean.csv")}>
+              <strong>Tidy batteries</strong>
+              <span>Everything passes</span>
+            </button>
+            <button className="sample" onClick={() => void loadSample("broken.csv")}>
+              <strong>Batteries with problems</strong>
+              <span>Go through the column matching step first</span>
+            </button>
+          </div>
+          <div className="links">
+            <a href={`${base}samples/broken.xlsx`} download>
+              Sample .xlsx to test Excel upload
+            </a>
+          </div>
+        </section>
+      </div>
     </>
   );
 }

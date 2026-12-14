@@ -17,15 +17,18 @@ export function MappingStep({ fileName, table, onConfirm, onBack }: Props) {
   const unusedHeaders = table.headers.filter((h) => !Object.values(mapping).includes(h));
 
   return (
-    <section className="card">
-      <h2>2. Match your columns</h2>
+    <>
+    <div className="page-head">
+      <h2>Match your columns</h2>
       <p>
-        <strong>{fileName}</strong>: {table.rows.length} batteries, {table.headers.length} columns. {matched} of{" "}
-        {FIELDS.length} passport fields matched automatically. Fix any wrong match, or leave a field unmatched if you do not
+        <strong>{fileName}</strong> has {table.rows.length} batteries and {table.headers.length} columns. {matched} of{" "}
+        {FIELDS.length} passport fields were matched automatically. Fix any wrong match, or leave a field unmatched if you do not
         have it (it will be reported as missing).
       </p>
+    </div>
+    <section className="card">
       <div className="table-wrap">
-        <table>
+        <table className="stack map3">
           <thead>
             <tr>
               <th>Passport field</th>
@@ -36,9 +39,9 @@ export function MappingStep({ fileName, table, onConfirm, onBack }: Props) {
           <tbody>
             {FIELDS.map((f) => (
               <tr key={f.key}>
-                <td>{f.label}</td>
-                <td className="muted">{f.no}</td>
-                <td>
+                <td data-label="Passport field">{f.label}</td>
+                <td className="muted" data-label="Data point">{f.no}</td>
+                <td data-label="Your column">
                   <select
                     aria-label={`Column for ${f.label}`}
                     value={mapping[f.key] ?? ""}
@@ -60,12 +63,14 @@ export function MappingStep({ fileName, table, onConfirm, onBack }: Props) {
       {unusedHeaders.length > 0 && (
         <p className="muted small">Columns in your file that are not used: {unusedHeaders.join(", ")}</p>
       )}
-      <div className="row">
+      <div className="actions">
         <button className="secondary" onClick={onBack}>
           Back
         </button>
+        <span className="spacer" />
         <button onClick={() => onConfirm(mapping)}>Check my batteries</button>
       </div>
     </section>
+    </>
   );
 }
