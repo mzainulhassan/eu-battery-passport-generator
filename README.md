@@ -1,5 +1,7 @@
 # EU Battery Passport Generator
 
+**Live demo:** https://mzainulhassan.github.io/eu-battery-passport-generator/
+
 A free, browser-only starter for small battery suppliers who need to get ready for the **EU battery passport**.
 Load your battery data (CSV or Excel), see what is missing against the public passport data points, fix it in the app,
 then download a ready-to-host folder with a **passport page, a JSON file and a QR code for every battery**.
