@@ -132,6 +132,14 @@ export function Shell(p: Props) {
 
         <main id="content" className="content" tabIndex={-1}>
           {p.children}
+          {p.contact?.href && (
+            <p className="byline">
+              Built by Muhammad Zain Ul Hassan, available for projects.{" "}
+              <a href={p.contact.href} target="_blank" rel="noopener">
+                {p.contact.label}
+              </a>
+            </p>
+          )}
         </main>
       </div>
 

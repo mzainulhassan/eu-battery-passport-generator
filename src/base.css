@@ -49,6 +49,8 @@ code { font-family: var(--mono); font-size: 0.84em; background: var(--surface-2)
 .step.done { color: var(--side-ink); }
 .step.done .step-dot { background: var(--side-hover); border-color: transparent; }
 .side-foot { margin-top: auto; display: grid; gap: 2px; }
+.byline { margin: 40px 0 0; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
+@media print { .byline { display: none; } }
 .privacy { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 8px; padding: 10px; border-radius: 10px; background: var(--side-hover); color: var(--side-muted); font-size: 0.8rem; line-height: 1.4; }
 .privacy .icon { margin-top: 1px; color: var(--side-ink); }
 .main { min-width: 0; display: flex; flex-direction: column; }
