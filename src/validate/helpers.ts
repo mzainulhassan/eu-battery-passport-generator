@@ -2,7 +2,8 @@ export function num(raw: string | undefined): number | null {
   if (raw === undefined) return null;
   const s = raw.trim().replace(/\s/g, "");
   if (s === "") return null;
-  // Accept 1,234.5 style. A lone comma is not guessed as a decimal separator.
+  // A comma is accepted only as a thousands separator (1,234.5), never as a decimal comma.
+  if (s.includes(",") && !/^[-+]?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(s)) return null;
   const n = Number(s.replace(/,/g, ""));
   return Number.isFinite(n) && /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s.replace(/,/g, "")) ? n : null;
 }
@@ -26,6 +27,11 @@ export function isHttpUrl(s: string): boolean {
 
 export function isEmail(s: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+}
+
+/** Folder and URL segment for a battery. Only letters, digits, dot, dash and underscore. */
+export function slugOf(id: string): string {
+  return id.trim().replace(/[^A-Za-z0-9._-]/g, "_").replace(/^\.+/, "_") || "battery";
 }
 
 /** Safe in a web address path without encoding: letters, digits, dot, dash, underscore. */

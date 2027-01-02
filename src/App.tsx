@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { applyMapping } from "./parsers/autoMap";
 import { autoMap } from "./parsers/autoMap";
 import type { ParsedTable } from "./parsers/parseFile";
@@ -30,6 +30,15 @@ export function App() {
   const store = useBatteries();
   const results = useMemo(() => validateAll(store.batteries), [store.batteries]);
   const fixCount = useMemo(() => allFixes(store.batteries).length, [store.batteries]);
+
+  // Edits live only in memory, so ask before a reload or tab close throws them away.
+  const dirty = store.canUndo;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener("beforeunload", warn);
+    return () => removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const setBaseUrl = (v: string) => {
     setBaseUrlState(v);

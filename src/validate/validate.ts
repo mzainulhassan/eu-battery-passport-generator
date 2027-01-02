@@ -1,5 +1,5 @@
 import { CATEGORY_LABEL, FIELDS, normalizeCategory, type Category, type FieldDef } from "../rules/fields";
-import { currentYearMonth, isEmail, isHttpUrl, isUrlSafeId, isYearMonth, num } from "./helpers";
+import { currentYearMonth, isEmail, isHttpUrl, isUrlSafeId, isYearMonth, num, slugOf } from "./helpers";
 import type { Battery, BatteryResult, Issue } from "./types";
 
 const v = (b: Battery, key: string): string => (b[key] ?? "").trim();
@@ -66,10 +66,17 @@ export function validateAll(batteries: Battery[]): BatteryResult[] {
     const id = v(b, "unique_id");
     if (id) idCount.set(id, (idCount.get(id) ?? 0) + 1);
   }
-  return batteries.map((b, index) => validateOne(b, index, (idCount.get(v(b, "unique_id")) ?? 0) > 1));
+  // Different identifiers can still map to one web address ("A B" and "A_B").
+  const address = (id: string) => slugOf(id).toLowerCase();
+  const sharers = new Map<string, Set<string>>();
+  for (const id of idCount.keys()) sharers.set(address(id), (sharers.get(address(id)) ?? new Set()).add(id));
+  return batteries.map((b, index) => {
+    const id = v(b, "unique_id");
+    return validateOne(b, index, (idCount.get(id) ?? 0) > 1, id !== "" && sharers.get(address(id))!.size > 1);
+  });
 }
 
-export function validateOne(b: Battery, index: number, duplicateId = false): BatteryResult {
+export function validateOne(b: Battery, index: number, duplicateId = false, sharedAddress = false): BatteryResult {
   const issues: Issue[] = [];
   const cat = categoryOf(b);
 
@@ -98,6 +105,7 @@ export function validateOne(b: Battery, index: number, duplicateId = false): Bat
   const id = v(b, "unique_id");
   if (id) {
     if (!isUrlSafeId(id)) issues.push({ ruleId: "FMT-ID", severity: "warning", field: "unique_id", message: "The unique identifier contains spaces or characters other than letters, digits, dot, dash and underscore. It goes into the QR code web address, so these are safer." });
+    if (sharedAddress) issues.push({ ruleId: "DUP-URL", severity: "error", field: "unique_id", message: `The identifier "${id}" gives the same web address as another identifier. Change one of them, or a QR code could open the wrong battery.` });
     if (duplicateId) issues.push({ ruleId: "DUP-ID", severity: "error", field: "unique_id", message: `The unique identifier "${id}" is used by more than one battery. Each battery needs its own.` });
   }
 

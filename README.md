@@ -22,7 +22,7 @@ network requests to other sites.
 ## What it does
 
 - **Checks 38 public data fields** per battery against the category (EV, LMT, industrial above 2 kWh): required, conditional, optional, not needed.
-- **Official vs Tool check labels** on every finding and in the Rules tab (54 rules).
+- **Official vs Tool check labels** on every finding and in the Rules tab (55 rules).
 - **Edit in the app**: a form per battery, add / duplicate / remove, undo, search and filters.
 - **Quick fixes** for safe formatting problems (dates like `03/2027`, `electric vehicle`, `yes`, links without https, `95%`) and **Fill a column** for values shared by all batteries.
 - **Passport export (.zip)**: for every battery without errors, `p/<id>/index.html` (static page, no JavaScript), `passport.json`, `qr.svg`, plus an `index.html`, a `registry.csv` and a hosting README. Upload the folder to any static host.
@@ -48,7 +48,7 @@ the EU digital product passport registry is not done by this tool.
 ```bash
 npm install
 npm run dev        # development
-npm test           # 28 tests
+npm test           # 31 tests
 npm run build      # production build in dist/
 ```
 

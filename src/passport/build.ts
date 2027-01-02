@@ -2,19 +2,16 @@ import QRCode from "qrcode";
 import { zipSync, strToU8 } from "fflate";
 import { CATEGORY_LABEL, FIELDS, NOT_YET_REQUIRED, normalizeCategory, type Category, type FieldDef } from "../rules/fields";
 import { DISCLAIMER, DISCLAIMER_SHORT, SOURCES } from "../rules/sources";
-import { num } from "../validate/helpers";
+import { num, slugOf } from "../validate/helpers";
 import type { Battery } from "../validate/types";
 import { csvCell, toCsv } from "./csv";
 
 export const FORMAT_NAME = "eu-battery-passport-generator/v0";
 
+export { slugOf };
+
 export function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-
-/** Folder and URL segment for a battery. Only letters, digits, dot, dash and underscore. */
-export function slugOf(id: string): string {
-  return id.trim().replace(/[^A-Za-z0-9._-]/g, "_").replace(/^\.+/, "_") || "battery";
 }
 
 export function normalizeBaseUrl(raw: string): string {

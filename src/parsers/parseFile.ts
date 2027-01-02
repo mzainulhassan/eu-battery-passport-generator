@@ -13,6 +13,8 @@ function cellToString(v: unknown): string {
     // Excel dates arrive as Date objects. Use the UTC date to avoid timezone shifts.
     return v.toISOString().slice(0, 10);
   }
+  // Excel stores 0.1+0.2 as 0.30000000000000004. Whole numbers are left alone so long identifiers survive.
+  if (typeof v === "number" && !Number.isInteger(v)) return Math.abs(v) < 1e-9 ? "0" : String(Number(v.toPrecision(15)));
   return String(v);
 }
 
@@ -22,13 +24,21 @@ export function parseCsvText(text: string): ParsedTable {
     skipEmptyLines: "greedy",
     transformHeader: (h) => h.trim(),
   });
+  const shifted = result.data.findIndex((r) => (r as { __parsed_extra?: string[] }).__parsed_extra?.some((v) => v.trim() !== ""));
+  if (shifted !== -1) throw new Error(`Data row ${shifted + 2} has more values than there are columns. Put quotes around values that contain a comma, such as "1,234.00".`);
   const headers = (result.meta.fields ?? []).filter((h) => h !== "");
   return { headers, rows: result.data };
 }
 
 export function rowsFromGrid(grid: unknown[][]): ParsedTable {
   if (grid.length === 0) return { headers: [], rows: [] };
-  const headers = grid[0].map((h, i) => cellToString(h).trim() || `Column ${i + 1}`);
+  const headers: string[] = [];
+  grid[0].forEach((h, i) => {
+    const name = cellToString(h).trim() || `Column ${i + 1}`;
+    let unique = name;
+    for (let n = 2; headers.includes(unique); n++) unique = `${name} (${n})`;
+    headers.push(unique);
+  });
   const rows = grid
     .slice(1)
     .filter((r) => r.some((c) => cellToString(c).trim() !== ""))

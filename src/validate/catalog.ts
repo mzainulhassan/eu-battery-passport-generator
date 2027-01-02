@@ -20,6 +20,7 @@ const fixed: RuleInfo[] = [
   { id: "FMT-YESNO", title: "Marking field is Yes or No", severity: "error", basis: "tool", source: "Tool check" },
   { id: "FMT-ID", title: "Unique identifier is safe in a web address", severity: "warning", basis: "tool", source: "Tool check. The standards for the identifier (ISO/IEC 15459 series or equivalent, EN 18219/EN 18220) are not checked." },
   { id: "DUP-ID", title: "Each battery has its own unique identifier", severity: "error", basis: "tool", source: "Tool check based on Article 77(3) (identifier attributed per battery)" },
+  { id: "DUP-URL", title: "Identifiers do not share a web address", severity: "error", basis: "tool", source: "Tool check: the QR code address is built from the identifier" },
   { id: "CMP-VOLT", title: "Minimal <= nominal <= maximum voltage", severity: "error", basis: "tool", source: "Tool check" },
   { id: "CMP-TEMP", title: "Lowest temperature is below the highest", severity: "error", basis: "tool", source: "Tool check" },
   { id: "CMP-RTE", title: "Efficiency at 50% of cycle life is not above the initial efficiency", severity: "warning", basis: "tool", source: "Tool check" },
