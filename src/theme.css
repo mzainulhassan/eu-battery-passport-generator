@@ -1,29 +1,25 @@
 :root {
-  --font: "Schibsted Grotesk Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --bg: #f1f3f2;
+  /* System faces: SF Pro on Apple devices, the platform's own face elsewhere. */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --bg: #f9f6f3;
   --surface: #ffffff;
-  --surface-2: #eaeeec;
-  --ink: #12181b;
-  --muted: #555f64;
-  --line: #dce1de;
-  --line-strong: #c3cbc7;
-  --accent: #286a3b;
-  --accent-soft: #e0efe3;
-  --primary: #12181b;
-  --primary-hover: #28323a;
-  --primary-ink: #ffffff;
-  --side-bg: #11171a;
-  --side-ink: #e7eeea;
-  --side-muted: #8b979d;
-  --side-line: #2a3439;
-  --side-hover: rgba(255, 255, 255, 0.07);
-  --side-active-bg: rgba(200, 241, 105, 0.13);
-  --side-active-ink: #c8f169;
-  --mark-bg: #c8f169;
-  --mark-ink: #12181b;
-  --bad: #b3261e; --bad-bg: #fbeae8;
-  --warn: #86520a; --warn-bg: #f9eed8;
-  --good: #1d7443; --good-bg: #e2f2e8;
+  --fill: rgba(118, 118, 128, 0.12);
+  --fill-soft: rgba(118, 118, 128, 0.07);
+  --ink: #1d1d1f;
+  --muted: #6a6a6f;
+  --line: rgba(60, 60, 67, 0.13);
+  --line-strong: rgba(60, 60, 67, 0.26);
+  --accent: #9a4a17;
+  --accent-hover: #7f3c10;
+  --accent-soft: rgba(154, 74, 23, 0.08); --deep: #37190a;
+  --bad: #c4232b; --bad-bg: rgba(215, 0, 21, 0.08); --bad-fill: #e5484d;
+  --warn: #8f5100; --warn-bg: rgba(255, 149, 0, 0.13); --warn-fill: #f5a524;
+  --good: #48484a; --good-bg: rgba(118, 118, 128, 0.12); --good-fill: #c7c7cc;
+
+  /* 8-point spacing grid, with 4 for tight pairs. */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --r-control: 10px; --r-inner: 12px; --r-card: 18px;
   color-scheme: light;
 }

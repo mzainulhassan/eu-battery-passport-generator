@@ -1,4 +1,4 @@
-# EU Battery Passport Generator
+# Cellpass: EU battery passport generator
 
 **Live demo:** https://mzainulhassan.github.io/eu-battery-passport-generator/
 

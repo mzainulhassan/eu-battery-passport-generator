@@ -83,8 +83,7 @@ export function App() {
 
   return (
     <Shell
-      name="Battery Passport"
-      mark="BP"
+      name="Cellpass"
       tagline="EU Regulation 2023/1542"
       steps={steps}
       title={labels[at]}
@@ -103,10 +102,9 @@ export function App() {
         <>
           <div className="page-head with-actions">
             <div>
-              <h2>{fileName}</h2>
+              <h2>Results</h2>
               <p>
-                {results.length} {results.length === 1 ? "battery" : "batteries"} checked against {FIELDS.length} public passport
-                fields. Fix what is flagged, then download the passports.
+                {fileName}, checked against {FIELDS.length} public passport fields
               </p>
             </div>
             <div className="head-actions">
@@ -115,12 +113,27 @@ export function App() {
             </div>
           </div>
           <section className="card">
-            <div className="stats">
-              <div className="stat"><b>{results.length}</b><span>batteries</span></div>
-              <div className="stat bad"><b>{errored}</b><span>with errors</span></div>
-              <div className="stat warn"><b>{warnOnly}</b><span>warnings only</span></div>
-              <div className="stat good"><b>{clean}</b><span>no issues</span></div>
+            <p className="verdict-title">
+              {errored > 0 ? (
+                <>
+                  <em>{errored}</em> of {results.length} {results.length === 1 ? "battery needs" : "batteries need"} fixes before export
+                </>
+              ) : (
+                `No errors in ${results.length} ${results.length === 1 ? "battery" : "batteries"}`
+              )}
+            </p>
+            <div className="meter" aria-hidden="true">
+              {results.length > 0 &&
+                ([["m-bad", errored], ["m-warn", warnOnly], ["m-good", clean]] as const).map(([cls, n]) => (
+                  <span key={cls} className={cls} style={{ width: `${(n / results.length) * 100}%` }} />
+                ))}
             </div>
+            <ul className="legend">
+              <li><i className="m-bad" /><b>{errored}</b> with errors</li>
+              <li><i className="m-warn" /><b>{warnOnly}</b> warnings only</li>
+              <li><i className="m-good" /><b>{clean}</b> no issues</li>
+            </ul>
+          </section>
             <div className="tabs" role="tablist">
               {([["batteries", "Batteries"], ["fixes", `Quick fixes${fixCount ? ` (${fixCount})` : ""}`], ["passports", "Passports and export"], ["rules", "Rules"]] as [Tab, string][]).map(([k, label]) => (
                 <button key={k} role="tab" aria-selected={tab === k} className={`tab ${tab === k ? "active" : ""}`} onClick={() => setTab(k)}>
@@ -128,14 +141,13 @@ export function App() {
                 </button>
               ))}
             </div>
-            <div className="tab-body">
+          <section className="card" role="tabpanel">
               {tab === "batteries" && (
                 <BatteryList batteries={store.batteries} results={results} onSetField={store.setField} onRemove={store.remove} onDuplicate={store.duplicate} onAdd={store.add} />
               )}
               {tab === "fixes" && <QuickFixes batteries={store.batteries} onApply={store.applyAll} onFill={store.fillColumn} onAddMany={store.addMany} />}
               {tab === "passports" && <PassportsTab batteries={store.batteries} results={results} baseUrl={baseUrl} onBaseUrl={setBaseUrl} fileName={fileName} />}
               {tab === "rules" && <RulesTab />}
-            </div>
           </section>
         </>
       )}

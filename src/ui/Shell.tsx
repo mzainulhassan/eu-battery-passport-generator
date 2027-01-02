@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { Fragment, useRef, type ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
 
 export interface NavItem {
@@ -14,7 +14,6 @@ export interface Step {
 
 interface Props {
   name: string;
-  mark: string;
   tagline: string;
   /** Real sections (shown in the sidebar and as a tab bar on phones). */
   nav?: { items: NavItem[]; current: string; onSelect: (id: string) => void };
@@ -44,9 +43,7 @@ export function Shell(p: Props) {
 
       <aside className="side">
         <div className="brand">
-          <span className="mark" aria-hidden="true">
-            {p.mark}
-          </span>
+          <img className="mark" src="logo.svg" alt="" />
           <span>
             <strong>{p.name}</strong>
             <small>{p.tagline}</small>
@@ -55,29 +52,30 @@ export function Shell(p: Props) {
 
         {p.nav && (
           <nav className="side-nav" aria-label="Sections">
-            {p.nav.items.map((n) => (
-              <button
-                key={n.id}
-                className={p.nav!.current === n.id ? "side-link active" : "side-link"}
-                aria-current={p.nav!.current === n.id ? "page" : undefined}
-                onClick={() => p.nav!.onSelect(n.id)}
-              >
-                <Icon name={n.icon} />
-                {n.label}
-              </button>
+            {p.nav.items.map((n, at) => (
+              <Fragment key={n.id}>
+                <button
+                  className={p.nav!.current === n.id ? "side-link active" : "side-link"}
+                  aria-current={p.nav!.current === n.id ? "page" : undefined}
+                  onClick={() => p.nav!.onSelect(n.id)}
+                >
+                  <Icon name={n.icon} />
+                  {n.label}
+                </button>
+                {/* The steps belong to the first section, so they sit under it. */}
+                {at === 0 && p.steps && (
+                  <ol className="steps" aria-label="Progress">
+                    {p.steps.map((s, i) => (
+                      <li key={s.label} className={`step ${s.state}`} aria-current={s.state === "current" ? "step" : undefined}>
+                        <span className="step-dot">{s.state === "done" ? <Icon name="check" size={12} /> : i + 1}</span>
+                        {s.label}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </Fragment>
             ))}
           </nav>
-        )}
-
-        {p.steps && (
-          <ol className="steps" aria-label="Progress">
-            {p.steps.map((s, i) => (
-              <li key={s.label} className={`step ${s.state}`} aria-current={s.state === "current" ? "step" : undefined}>
-                <span className="step-dot">{s.state === "done" ? <Icon name="check" size={14} /> : i + 1}</span>
-                {s.label}
-              </li>
-            ))}
-          </ol>
         )}
 
         <div className="side-foot">
@@ -106,9 +104,7 @@ export function Shell(p: Props) {
 
       <div className="main">
         <header className="bar">
-          <span className="mark small" aria-hidden="true">
-            {p.mark}
-          </span>
+          <img className="mark small" src="logo.svg" alt="" />
           <div className="bar-title">
             <h1>{p.title}</h1>
             {p.steps && current >= 0 && (
@@ -123,23 +119,24 @@ export function Shell(p: Props) {
           </button>
         </header>
 
-        <div className="strip">
-          <span>{p.notice}</span>
-          <button className="linkbtn" onClick={open}>
-            Details
-          </button>
-        </div>
-
         <main id="content" className="content" tabIndex={-1}>
           {p.children}
-          {p.contact?.href && (
-            <p className="byline">
-              Built by Muhammad Zain Ul Hassan, available for projects.{" "}
-              <a href={p.contact.href} target="_blank" rel="noopener">
-                {p.contact.label}
-              </a>
+          <footer className="legal">
+            <p>
+              {p.notice}{" "}
+              <button className="linkbtn" onClick={open}>
+                Details
+              </button>
             </p>
-          )}
+            {p.contact?.href && (
+              <p>
+                Built by Muhammad Zain Ul Hassan, available for projects.{" "}
+                <a href={p.contact.href} target="_blank" rel="noopener">
+                  {p.contact.label}
+                </a>
+              </p>
+            )}
+          </footer>
         </main>
       </div>
 

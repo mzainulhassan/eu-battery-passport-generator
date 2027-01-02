@@ -104,7 +104,7 @@ export function BatteryList({ batteries, results, onSetField, onRemove, onDuplic
           return (
             <li key={rid} className={`invoice ${status}`}>
               <button className="invoice-head" aria-expanded={isOpen} onClick={() => toggle(rid)}>
-                <span className="chev">{isOpen ? "▾" : "▸"}</span>
+                <span className="chev" aria-hidden="true" />
                 <strong>{r.id}</strong>
                 <span className="muted">{r.category ?? "no category"}</span>
                 <span className="spacer" />
