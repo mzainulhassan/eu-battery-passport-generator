@@ -5,6 +5,9 @@ import { FIELDS } from "../rules/fields";
 import { ruleInfo } from "../validate/catalog";
 import type { Battery, BatteryResult } from "../validate/types";
 import { download } from "./download";
+import { LANGS, type Lang } from "../passport/i18n";
+import { parseRegistry, type Published } from "../passport/registry";
+import { supplierRequestCsv } from "../passport/sheets";
 
 interface Props {
   batteries: Battery[];
@@ -24,6 +27,22 @@ export function PassportsTab({ batteries, results, baseUrl, onBaseUrl, fileName 
   const [preview, setPreview] = useState<{ html: string; json: string; qr: string; url: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [lang, setLang] = useState<Lang>("en");
+  const [published, setPublished] = useState<Published[]>([]);
+  const [registryMessage, setRegistryMessage] = useState("");
+
+  const loadRegistry = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const entries = parseRegistry(await file.text());
+      setPublished(entries);
+      setRegistryMessage(`${entries.length} published passport${entries.length === 1 ? "" : "s"} loaded. They keep their addresses and stay in the index.`);
+    } catch (e) {
+      setPublished([]);
+      setRegistryMessage(e instanceof Error ? e.message : "Could not read this file.");
+    }
+  };
+  const moved = published.filter((p) => p.url !== `${baseUrl.trim().replace(/\/+$/, "")}/p/${p.slug}/`).length;
 
   const idx = Math.min(selected, Math.max(0, ready.length - 1));
 
@@ -33,21 +52,21 @@ export function PassportsTab({ batteries, results, baseUrl, onBaseUrl, fileName 
       setPreview(null);
       return;
     }
-    const p = planPassports(ready, baseUrl)[idx];
+    const p = planPassports(ready, baseUrl, published)[idx];
     void qrSvg(p.url).then((qr) => {
       if (cancelled) return;
-      setPreview({ html: passportHtml(p, qr), json: JSON.stringify(passportJson(p), null, 2), qr, url: p.url });
+      setPreview({ html: passportHtml(p, qr, new Date(), lang), json: JSON.stringify(passportJson(p), null, 2), qr, url: p.url });
     });
     return () => {
       cancelled = true;
     };
-  }, [ready, baseUrl, idx, problem]);
+  }, [ready, baseUrl, idx, problem, published, lang]);
 
   const makeZip = async () => {
     setBusy(true);
     setMessage("");
     try {
-      const out = await buildZip(ready, baseUrl);
+      const out = await buildZip(ready, baseUrl, new Date(), { lang, published });
       download("battery-passports.zip", out.zip, "application/zip");
       setMessage(`Downloaded battery-passports.zip with ${out.planned.length} passport${out.planned.length === 1 ? "" : "s"}.`);
     } finally {
@@ -92,12 +111,26 @@ export function PassportsTab({ batteries, results, baseUrl, onBaseUrl, fileName 
         <strong>{ready.length}</strong> of {results.length} batteries have no errors and can be exported.
         {blocked > 0 && <> {blocked} with errors are left out until you fix them.</>}
       </p>
+      <label className="inline-label">
+        Published before? Load that export's registry.csv{" "}
+        <input type="file" accept=".csv" aria-label="Earlier registry.csv" onChange={(e) => void loadRegistry(e.target.files?.[0])} />
+      </label>
+      {registryMessage && <p className="muted small" role="status">{registryMessage}</p>}
+      {moved > 0 && <p className="warn-text">{moved} published address{moved === 1 ? " does" : "es do"} not match the public address above. Printed QR codes point to the old one.</p>}
+      <label className="inline-label">
+        Passport page language{" "}
+        <select value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+          {Object.entries(LANGS).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+        </select>
+        {lang !== "en" && <span className="muted small"> Have the translation checked before publishing.</span>}
+      </label>
       <div className="row">
         <button disabled={busy || !!problem || ready.length === 0} onClick={() => void makeZip()}>
           {busy ? "Building..." : "Download passports (.zip)"}
         </button>
         <button className="secondary" onClick={correctedCsv}>Download corrected data (.csv)</button>
         <button className="secondary" onClick={issuesCsv}>Download issues list (.csv)</button>
+        <button className="secondary" onClick={() => download("supplier-request.csv", supplierRequestCsv(batteries, results), "text/csv;charset=utf-8")}>Supplier request (.csv)</button>
       </div>
       {message && <p className="good-text" role="status">{message}</p>}
 

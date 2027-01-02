@@ -19,6 +19,14 @@ network requests to other sites.
 > generated JSON is a readable starting point, **not the official exchange format**. This is not legal advice and passing
 > every check is not a compliance certificate.
 
+## Newer features
+
+- **Re-export:** load the earlier `registry.csv` and published batteries keep their addresses and stay in the index.
+- **QR label sheet:** `labels.html` in the ZIP, to print on A4 at 100%.
+- **Supplier request:** a CSV of the missing fields per model.
+- **Many serial numbers:** one battery per serial, copied from a template (Quick fixes tab).
+- **German and French pages:** field names are translated, your values are not. Have the wording checked before publishing.
+
 ## What it does
 
 - **Checks 38 public data fields** per battery against the category (EV, LMT, industrial above 2 kWh): required, conditional, optional, not needed.

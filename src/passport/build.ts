@@ -5,6 +5,9 @@ import { DISCLAIMER, DISCLAIMER_SHORT, SOURCES } from "../rules/sources";
 import { num, slugOf } from "../validate/helpers";
 import type { Battery } from "../validate/types";
 import { csvCell, toCsv } from "./csv";
+import { CATEGORY_NAMES, FIELD_NAMES, GROUP_NAMES, WORDS, type Lang } from "./i18n";
+import type { Published } from "./registry";
+import { labelsHtml } from "./sheets";
 
 export const FORMAT_NAME = "eu-battery-passport-generator/v0";
 
@@ -47,13 +50,15 @@ export interface Planned {
 }
 
 /** Decides each passport's slug and public address. Equal slugs get -2, -3 so nothing is overwritten. */
-export function planPassports(batteries: Battery[], baseUrl: string): Planned[] {
-  const used = new Set<string>();
+export function planPassports(batteries: Battery[], baseUrl: string, published: Published[] = []): Planned[] {
+  // A published battery keeps its address, and no new battery may take it: printed labels point there.
+  const kept = new Map(published.map((p) => [p.id, p.slug]));
+  const used = new Set(published.map((p) => p.slug.toLowerCase()));
   const base = normalizeBaseUrl(baseUrl);
   return batteries.map((battery) => {
     const id = (battery.unique_id ?? "").trim();
-    let slug = slugOf(id);
-    for (let n = 2; used.has(slug.toLowerCase()); n++) slug = `${slugOf(id)}-${n}`;
+    let slug = kept.get(id) ?? slugOf(id);
+    if (!kept.delete(id)) for (let n = 2; used.has(slug.toLowerCase()); n++) slug = `${slugOf(id)}-${n}`;
     used.add(slug.toLowerCase());
     return { id, slug, url: `${base}/p/${slug}/`, battery };
   });
@@ -109,30 +114,36 @@ function valueHtml(f: FieldDef, raw: string): string {
 }
 
 /** A static, JavaScript-free page for one battery. */
-export function passportHtml(p: Planned, qr: string, now = new Date()): string {
+export function passportHtml(p: Planned, qr: string, now = new Date(), lang: Lang = "en"): string {
+  const w = WORDS[lang];
+  const label = (f: FieldDef) => (lang === "en" ? f.label : FIELD_NAMES[f.key][lang === "de" ? 0 : 1]);
   const cat = normalizeCategory(p.battery.category ?? "");
   const sections = ["Identity", "Battery", "Performance", "Marking and documents"] as const;
   const body = sections
     .map((g) => {
       const rows = FIELDS.filter((f) => f.group === g && f.key !== "unique_id")
         .filter((f) => !(cat && f.req[cat] === "-"))
-        .map((f) => ({ f, v: f.key === "category" && cat ? CATEGORY_LABEL[cat] : (p.battery[f.key] ?? "").trim() }))
+        .map((f) => {
+          const raw = (p.battery[f.key] ?? "").trim();
+          if (f.key === "category" && cat) return { f, v: lang === "en" ? CATEGORY_LABEL[cat] : CATEGORY_NAMES[lang][cat] };
+          return { f, v: f.kind === "yesno" && /^(yes|no)$/i.test(raw) ? w[raw.toLowerCase() as "yes" | "no"] : raw };
+        })
         .filter((r) => r.v !== "")
-        .map((r) => `<tr><th scope="row">${escapeHtml(r.f.label)}</th><td>${r.f.key === "category" ? escapeHtml(r.v) : valueHtml(r.f, r.v)}</td></tr>`)
+        .map((r) => `<tr><th scope="row">${escapeHtml(label(r.f))}</th><td>${r.f.key === "category" ? escapeHtml(r.v) : valueHtml(r.f, r.v)}</td></tr>`)
         .join("");
-      return rows ? `<h2>${g}</h2><table>${rows}</table>` : "";
+      return rows ? `<h2>${lang === "en" ? g : GROUP_NAMES[lang][g]}</h2><table>${rows}</table>` : "";
     })
     .join("\n");
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Battery passport ${escapeHtml(p.id)}</title><style>${PAGE_CSS}</style></head>
+<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${w.title} ${escapeHtml(p.id)}</title><style>${PAGE_CSS}</style></head>
 <body><main>
 <div class="qr" role="img" aria-label="QR code for this passport">${qr}</div>
-<h1>Battery passport</h1>
+<h1>${w.title}</h1>
 <p class="id">${escapeHtml(p.id)}</p>
-<p>Public battery-model information. <a href="passport.json">Machine-readable version (JSON)</a></p>
+<p>${w.intro} <a href="passport.json">${w.json}</a></p>
 ${body}
-<div class="note"><strong>Starter page.</strong> ${escapeHtml(DISCLAIMER_SHORT)} Generated ${escapeHtml(now.toISOString().slice(0, 10))}.</div>
+<div class="note"><strong>${w.starter}</strong> ${escapeHtml(DISCLAIMER_SHORT)} Generated ${escapeHtml(now.toISOString().slice(0, 10))}.</div>
 </main></body></html>
 `;
 }
@@ -143,9 +154,9 @@ export interface ExportResult {
   skipped: { id: string; reason: string }[];
 }
 
-function indexHtml(planned: Planned[]): string {
-  const rows = planned
-    .map((p) => `<tr><td><a href="p/${escapeHtml(p.slug)}/">${escapeHtml(p.id)}</a></td><td>${escapeHtml(p.battery.model_id || p.battery.batch_or_serial || "")}</td><td>${escapeHtml(p.battery.category ?? "")}</td></tr>`)
+function indexHtml(entries: Published[]): string {
+  const rows = entries
+    .map((p) => `<tr><td><a href="p/${escapeHtml(p.slug)}/">${escapeHtml(p.id)}</a></td><td>${escapeHtml(p.model_id || p.batch_or_serial)}</td><td>${escapeHtml(p.category)}</td></tr>`)
     .join("");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Battery passports</title><style>${PAGE_CSS}</style></head><body><main><h1>Battery passports</h1><table><tr><th>Identifier</th><th>Model or batch</th><th>Category</th></tr>${rows}</table><div class="note">${escapeHtml(DISCLAIMER_SHORT)}</div></main></body></html>`;
 }
@@ -168,19 +179,27 @@ Before you rely on this
 `;
 
 /** Builds the downloadable ZIP for batteries that passed validation. */
-export async function buildZip(batteries: Battery[], baseUrl: string, now = new Date()): Promise<ExportResult> {
-  const planned = planPassports(batteries, baseUrl);
+export async function buildZip(batteries: Battery[], baseUrl: string, now = new Date(), options: { lang?: Lang; published?: Published[] } = {}): Promise<ExportResult> {
+  const published = options.published ?? [];
+  const planned = planPassports(batteries, baseUrl, published);
+  const labels: { id: string; qr: string }[] = [];
   const files: Record<string, Uint8Array> = {};
   for (const p of planned) {
     const qr = await qrSvg(p.url);
-    files[`p/${p.slug}/index.html`] = strToU8(passportHtml(p, qr, now));
+    labels.push({ id: p.id, qr });
+    files[`p/${p.slug}/index.html`] = strToU8(passportHtml(p, qr, now, options.lang));
     files[`p/${p.slug}/passport.json`] = strToU8(JSON.stringify(passportJson(p, now), null, 2) + "\n");
     files[`p/${p.slug}/qr.svg`] = strToU8(qr);
   }
-  files["index.html"] = strToU8(indexHtml(planned));
+  // The index and registry list everything ever published, not only this batch.
+  const current: Published[] = planned.map((p) => ({ id: p.id, slug: p.slug, url: p.url, category: p.battery.category ?? "", model_id: p.battery.model_id ?? "", batch_or_serial: p.battery.batch_or_serial ?? "", manufacturer: p.battery.manufacturer_name ?? "" }));
+  const ids = new Set(current.map((c) => c.id));
+  const entries = [...published.filter((p) => !ids.has(p.id)), ...current];
+  files["index.html"] = strToU8(indexHtml(entries));
   files["registry.csv"] = strToU8(
-    toCsv(["unique_id", "passport_url", "category", "model_id", "batch_or_serial", "manufacturer"], planned.map((p) => [p.id, p.url, p.battery.category ?? "", p.battery.model_id ?? "", p.battery.batch_or_serial ?? "", p.battery.manufacturer_name ?? ""])),
+    toCsv(["unique_id", "passport_url", "category", "model_id", "batch_or_serial", "manufacturer"], entries.map((p) => [p.id, p.url, p.category, p.model_id, p.batch_or_serial, p.manufacturer])),
   );
+  files["labels.html"] = strToU8(labelsHtml(labels, escapeHtml));
   files["README.txt"] = strToU8(HOSTING_README(normalizeBaseUrl(baseUrl), planned.length));
   return { zip: zipSync(files, { level: 6 }), planned, skipped: [] };
 }

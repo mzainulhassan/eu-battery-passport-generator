@@ -48,6 +48,7 @@ export function useBatteries() {
     commit([...batteries.slice(0, index + 1), copy, ...batteries.slice(index + 1)]);
   };
   const add = () => commit([...batteries, blankBattery()]);
+  const addMany = (rows: Battery[]) => commit([...batteries, ...rows.map(withRid)]);
   const fillColumn = (key: string, value: string, onlyEmpty: boolean) =>
     commit(batteries.map((b) => (onlyEmpty && (b[key] ?? "").trim() !== "" ? b : { ...b, [key]: value })));
   const undo = () => {
@@ -57,5 +58,5 @@ export function useBatteries() {
     lastEdit.current = "";
   };
 
-  return { batteries, load, setField, applyAll, remove, duplicate, add, fillColumn, undo, canUndo: history.length > 0 };
+  return { batteries, load, setField, applyAll, remove, duplicate, add, addMany, fillColumn, undo, canUndo: history.length > 0 };
 }

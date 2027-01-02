@@ -132,7 +132,7 @@ export function App() {
               {tab === "batteries" && (
                 <BatteryList batteries={store.batteries} results={results} onSetField={store.setField} onRemove={store.remove} onDuplicate={store.duplicate} onAdd={store.add} />
               )}
-              {tab === "fixes" && <QuickFixes batteries={store.batteries} onApply={store.applyAll} onFill={store.fillColumn} />}
+              {tab === "fixes" && <QuickFixes batteries={store.batteries} onApply={store.applyAll} onFill={store.fillColumn} onAddMany={store.addMany} />}
               {tab === "passports" && <PassportsTab batteries={store.batteries} results={results} baseUrl={baseUrl} onBaseUrl={setBaseUrl} fileName={fileName} />}
               {tab === "rules" && <RulesTab />}
             </div>
